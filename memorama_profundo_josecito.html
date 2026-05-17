@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>El Universo de Nuestro Amor: Edición Josecito</title>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --rosa-suave: #ffe5ec;
+            --rosa-medio: #ffb3c1;
+            --rosa-oscuro: #ff4d6d;
+            --lila-pastel: #f0e6ff;
+            --oro: #d4af37;
+            --oro-brillante: #f3e5ab;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(135deg, var(--rosa-suave), var(--lila-pastel), var(--rosa-suave));
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            overflow-x: hidden;
+            position: relative;
+            padding: 20px;
+        }
+
+        /* Canvas de fondo */
+        #bg-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Control de Música */
+        .audio-control {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 10;
+            background: rgba(255, 255, 255, 0.85);
+            border: 2px solid var(--oro);
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.9rem;
+            color: var(--rosa-oscuro);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+        .audio-control:hover {
+            transform: scale(1.05);
+        }
+
+        /* Encabezado */
+        header {
+            text-align: center;
+            z-index: 5;
+            margin-top: 10px;
+            width: 100%;
+        }
+
+        h1 {
+            font-family: 'Dancing Script', cursive;
+            font-size: 2.8rem;
+            color: var(--rosa-oscuro);
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1), 0 0 10px rgba(212, 175, 55, 0.3);
+        }
+
+        .subtitle {
+            font-family: 'Dancing Script', cursive;
+            font-size: 1.6rem;
+            color: var(--oro);
+            margin-top: -5px;
+        }
+
+        @media (max-width: 600px) {
+            h1 { font-size: 2.1rem; margin-top: 35px; }
+            .subtitle { font-size: 1.3rem; }
+        }
+
+        /* Marcador de Parejas */
+        .score-container {
+            background: rgba(255, 255, 255, 0.8);
+            border: 2px solid var(--rosa-medio);
+            padding: 5px 20px;
+            border-radius: 15px;
+            display: inline-block;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            margin-top: 8px;
+        }
+
+        .score-text {
+            font-size: 1.1rem;
+            color: #555;
+            font-weight: 600;
+        }
+
+        #pairs-found {
+            font-size: 1.3rem;
+            color: var(--rosa-oscuro);
+            font-weight: 700;
+        }
+
+        /* Tablero de Cartas */
+        #game-board {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            width: 100%;
+            max-width: 440px;
+            margin: 20px auto;
+            z-index: 5;
+        }
+
+        @media (max-width: 400px) {
+            #game-board {
+                gap: 8px;
+            }
+        }
+
+        /* Diseño de las Cartas */
+        .card {
+            aspect-ratio: 3 / 4;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+        }
+
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+        }
+
+        /* Reverso de la carta */
+        .card-back {
+            background: linear-gradient(135deg, #ff758f, var(--rosa-oscuro));
+            border: 2px solid white;
+            color: white;
+            font-size: 1.8rem;
+        }
+
+        .card-back::after {
+            content: '❤️';
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+        }
+
+        /* Frente de la carta */
+        .card-front {
+            background: white;
+            transform: rotateY(180deg);
+            border: 3px solid var(--oro);
+            font-size: 2.2rem;
+        }
+
+        @media (max-width: 500px) {
+            .card-front { font-size: 1.8rem; }
+            .card-back { font-size: 1.4rem; }
+        }
+
+        /* Modales / Pop-ups */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(5px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+
+        .modal.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 25px;
+            max-width: 450px;
+            width: 90%;
+            text-align: center;
+            border: 4px solid var(--oro);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            transform: scale(0.7);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .modal.active .modal-content {
+            transform: scale(1);
+        }
+
+        .modal-phrase {
+            font-size: 1.25rem;
+            color: #333;
+            line-height: 1.7;
+            margin-bottom: 25px;
+            font-weight: 600;
+            font-style: italic;
+        }
+
+        .btn-next {
+            background: linear-gradient(135deg, var(--rosa-oscuro), #ff758f);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.1rem;
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 700;
+            border-radius: 25px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(255, 77, 109, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        .btn-next:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(255, 77, 109, 0.6);
+        }
+
+        /* Carta de Amor Final */
+        #victory-card {
+            max-width: 500px;
+            border: 3px solid var(--oro);
+            background: #fffbf2;
+        }
+
+        .letter-title {
+            font-family: 'Dancing Script', cursive;
+            font-size: 2.5rem;
+            color: var(--rosa-oscuro);
+            margin-bottom: 15px;
+        }
+
+        .letter-body {
+            font-size: 1.05rem;
+            color: #4a4a4a;
+            line-height: 1.7;
+            text-align: justify;
+            margin-bottom: 25px;
+            white-space: pre-line;
+        }
+
+        .instruction {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 10px;
+            z-index: 5;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Fondo Canvas -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- Control de Música -->
+    <div class="audio-control" onclick="toggleMusic()">
+        <span id="music-icon">🎵</span> <span id="music-text">Activar Música</span>
+    </div>
+
+    <audio id="bg-music" loop>
+        <source src="https://upload.wikimedia.org/wikipedia/commons/d/d8/Chopin_-_Nocturne_in_E-flat_major%2C_Op._9%2C_No._2_-_music_box.mp3" type="audio/mp3">
+    </audio>
+
+    <!-- Encabezado -->
+    <header>
+        <h1>El Universo de Nuestro Amor</h1>
+        <div class="subtitle">Edición Josecito</div>
+        
+        <div class="score-container">
+            <span class="score-text">Parejas Encontradas: <span id="pairs-found">0</span> / 6</span>
+        </div>
+    </header>
+
+    <!-- Tablero del Memorama -->
+    <div id="game-board"></div>
+
+    <div class="instruction">
+        ¡Encuentra los pares iguales para conectar nuestros pensamientos! ✨
+    </div>
+
+    <!-- Pop-up de Mensajes de Amor -->
+    <div class="modal" id="love-modal">
+        <div class="modal-content">
+            <div style="font-size: 2.5rem; margin-bottom: 15px; color: var(--rosa-oscuro);">🌌 Latido del Alma 🌌</div>
+            <p class="modal-phrase" id="love-text">Frase de amor profundo...</p>
+            <button class="btn-next" onclick="closeModal()">Seguir Conectando ✨</button>
+        </div>
+    </div>
+
+    <!-- Modal de Victoria Final -->
+    <div class="modal" id="victory-modal">
+        <div class="modal-content" id="victory-card">
+            <h2 class="letter-title">Para mi Josecito, mi destino eterno 👑</h2>
+            <p class="letter-body">
+                Mi amor, has encontrado cada coincidencia en este tablero, reflejando lo que mi alma ya sabe de memoria: que no hay en este mundo una sincronía más perfecta que la nuestra. 
+                
+                Amarte ha sido el viaje más profundo y maravilloso de mi vida. No se trata solo de los momentos felices, sino de la forma en que nuestras almas se entienden sin palabras, de la paz que me da tu existencia y de la certeza de saber que mi refugio siempre estará en tus brazos.
+                
+                Eres mi cable a tierra, mi recordatorio constante de lo hermoso que es vivir y mi compañero eterno en este plano y en los que vengan. Gracias por ser el amor de mi vida, por tu ternura infinita y por elegir caminar a mi lado. Te amo más allá de los límites del tiempo. ❤️
+            </p>
+            <button class="btn-next" onclick="resetGame()">Volver a Sentir 🌹</button>
+        </div>
+    </div>
+
+    <script>
+        const emojis = ['🌹', '👑', '🌌', '🪐', '🕯️', '🕊️'];
+        let cardsDeck = [...emojis, ...emojis];
+        
+        let flippedCards = [];
+        let matchedPairs = 0;
+        let lockBoard = false;
+
+        // 5 Frases completamente únicas, poéticas y profundas (una por cada acierto intermedio)
+        const lovePhrases = [
+            "\"Nuestras almas se reconocieron mucho antes de que nuestros caminos se cruzaran; amarte es solo recordar lo que ya estaba destinado a ser.\" 🌌",
+            "\"En la inmensidad de este universo lleno de cambios y caos, tu amor es la única constante que le da orden a mi mundo y paz a mi corazón.\" 💫",
+            "\"No te amo solo por la maravillosa persona que eres, sino por la calma sagrada e infinita que inunda mi vida cada vez que sostengo tu mano.\" 🌊",
+            "\"Eres ese refugio eterno donde no necesito capas ni corazas; contigo, mi vulnerabilidad se convierte en mi mayor certeza y libertad.\" 🌟",
+            "\"Cada latido de mi corazón lleva un eco silencioso que repite tu nombre, agradeciendo al destino el milagro absoluto de tu existencia.\" ❤️"
+        ];
+
+        const gameBoard = document.getElementById('game-board');
+        const pairsDisplay = document.getElementById('pairs-found');
+        const loveModal = document.getElementById('love-modal');
+        const loveText = document.getElementById('love-text');
+        const victoryModal = document.getElementById('victory-modal');
+        const bgMusic = document.getElementById('bg-music');
+
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function createBoard() {
+            gameBoard.innerHTML = '';
+            const shuffledCards = shuffle([...cardsDeck]);
+            
+            shuffledCards.forEach((emoji, index) => {
+                const card = document.createElement('div');
+                card.classList.add('card');
+                card.dataset.emoji = emoji;
+                card.dataset.index = index;
+
+                card.innerHTML = `
+                    <div class="card-face card-back"></div>
+                    <div class="card-face card-front">${emoji}</div>
+                `;
+
+                card.addEventListener('click', flipCard);
+                gameBoard.appendChild(card);
+            });
+        }
+
+        function flipCard() {
+            if (lockBoard) return;
+            if (this.classList.contains('flipped')) return;
+            if (flippedCards.includes(this)) return;
+
+            this.classList.add('flipped');
+            flippedCards.push(this);
+
+            if (flippedCards.length === 2) {
+                checkMatch();
+            }
+        }
+
+        function checkMatch() {
+            lockBoard = true;
+            const [card1, card2] = flippedCards;
+
+            if (card1.dataset.emoji === card2.dataset.emoji) {
+                matchedPairs++;
+                pairsDisplay.innerText = matchedPairs;
+                flippedCards = [];
+
+                setTimeout(() => {
+                    if (matchedPairs === 6) {
+                        triggerVictory();
+                    } else {
+                        triggerLoveMessage(matchedPairs); // Enviamos el número de par actual
+                    }
+                }, 600);
+            } else {
+                setTimeout(() => {
+                    card1.classList.remove('flipped');
+                    card2.classList.remove('flipped');
+                    flippedCards = [];
+                    lockBoard = false;
+                }, 1000);
+            }
+        }
+
+        // Muestra la frase correspondiente de forma fija según el orden de parejas encontradas
+        function triggerLoveMessage(pairNumber) {
+            // El índice va de 0 a 4 correspondientes a los aciertos 1 a 5
+            const uniquePhrase = lovePhrases[pairNumber - 1];
+            loveText.innerText = uniquePhrase;
+            loveModal.classList.add('active');
+        }
+
+        function closeModal() {
+            loveModal.classList.remove('active');
+            lockBoard = false;
+        }
+
+        function triggerVictory() {
+            victoryModal.classList.add('active');
+            startVictoryConfetti();
+        }
+
+        function resetGame() {
+            matchedPairs = 0;
+            pairsDisplay.innerText = matchedPairs;
+            victoryModal.classList.remove('active');
+            flippedCards = [];
+            lockBoard = false;
+            createBoard();
+        }
+
+        function toggleMusic() {
+            if (bgMusic.paused) {
+                bgMusic.play().catch(e => console.log("Interacción requerida"));
+                document.getElementById('music-icon').innerText = "⏸️";
+                document.getElementById('music-text').innerText = "Música Activa";
+            } else {
+                bgMusic.pause();
+                document.getElementById('music-icon').innerText = "🎵";
+                document.getElementById('music-text').innerText = "Activar Música";
+            }
+        }
+
+        /* --- CANVAS ANIMADO --- */
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        let heartsArray = [];
+        let victoryConfettiArray = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class FloatingHeart {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = canvas.height + Math.random() * 100;
+                this.size = Math.random() * 15 + 8;
+                this.speed = Math.random() * 1 + 0.5;
+                this.opacity = Math.random() * 0.4 + 0.2;
+                this.swing = Math.random() * 2;
+                this.swingSpeed = Math.random() * 0.02;
+            }
+            update() {
+                this.y -= this.speed;
+                this.x += Math.sin(this.swing) * 0.5;
+                this.swing += this.swingSpeed;
+                if (this.y < -20) {
+                    this.y = canvas.height + 20;
+                    this.x = Math.random() * canvas.width;
+                }
+            }
+            draw() {
+                ctx.fillStyle = `rgba(255, 77, 109, ${this.opacity})`;
+                ctx.font = `${this.size}px Arial`;
+                ctx.fillText('❤️', this.x, this.y);
+            }
+        }
+
+        for (let i = 0; i < 20; i++) {
+            heartsArray.push(new FloatingHeart());
+        }
+
+        function startVictoryConfetti() {
+            victoryConfettiArray = [];
+            const confettiEmojis = ['❤️', '✨', '🪐', '🌌', '🌸'];
+            for (let i = 0; i < 80; i++) {
+                victoryConfettiArray.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * -canvas.height,
+                    size: Math.random() * 22 + 12,
+                    speedX: Math.random() * 4 - 2,
+                    speedY: Math.random() * 3 + 2,
+                    emoji: confettiEmojis[Math.floor(Math.random() * confettiEmojis.length)]
+                });
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            heartsArray.forEach(heart => {
+                heart.update();
+                heart.draw();
+            });
+
+            if (victoryConfettiArray.length > 0) {
+                victoryConfettiArray.forEach(p => {
+                    p.y += p.speedY;
+                    p.x += p.speedX;
+                    ctx.font = `${p.size}px Arial`;
+                    ctx.fillText(p.emoji, p.x, p.y);
+                    if (p.y > canvas.height) p.y = -20;
+                });
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        createBoard();
+        animate();
+    </script>
+</body>
+</html>
